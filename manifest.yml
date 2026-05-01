@@ -1,0 +1,307 @@
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/9d1bdad3-e36a-4361-ae2b-cbb7a4758a80
+  storage:
+    entities:
+      - name: scope-config
+        attributes:
+          scopeType:
+            type: string
+          scopeKey:
+            type: string
+          displayName:
+            type: string
+          enabled:
+            type: boolean
+          projectKeys:
+            type: any
+          boardIds:
+            type: any
+          componentKeys:
+            type: any
+          idlePolicy:
+            type: any
+          featureFlags:
+            type: any
+          updatedAt:
+            type: string
+        indexes:
+          - name: by-scope
+            partition:
+              - scopeType
+              - scopeKey
+            range:
+              - updatedAt
+          - name: by-enabled
+            partition:
+              - enabled
+            range:
+              - updatedAt
+      - name: sync-cursor
+        attributes:
+          scopeType:
+            type: string
+          scopeKey:
+            type: string
+          cursorKind:
+            type: string
+          status:
+            type: string
+          lastSuccessfulSyncAt:
+            type: string
+          lastAttemptedSyncAt:
+            type: string
+          lastSeenIssueUpdateAt:
+            type: string
+          dirty:
+            type: boolean
+          errorCode:
+            type: string
+          errorMessage:
+            type: string
+        indexes:
+          - name: by-scope-kind
+            partition:
+              - scopeType
+              - scopeKey
+              - cursorKind
+            range:
+              - lastSuccessfulSyncAt
+          - name: by-dirty-status
+            partition:
+              - dirty
+              - status
+            range:
+              - lastAttemptedSyncAt
+      - name: issue-snapshot
+        attributes:
+          projectKey:
+            type: string
+          issueKey:
+            type: string
+          issueType:
+            type: string
+          statusCategory:
+            type: string
+          priority:
+            type: string
+          sprintId:
+            type: string
+          boardId:
+            type: string
+          componentKeys:
+            type: any
+          fixVersionNames:
+            type: any
+          linkedIssueKeys:
+            type: any
+          storyPoints:
+            type: float
+          blocked:
+            type: boolean
+          assigneePresent:
+            type: boolean
+          createdAt:
+            type: string
+          updatedAt:
+            type: string
+          sourcePayload:
+            type: any
+        indexes:
+          - name: by-project-updated
+            partition:
+              - projectKey
+            range:
+              - updatedAt
+          - name: by-sprint-updated
+            partition:
+              - sprintId
+            range:
+              - updatedAt
+          - name: by-board-updated
+            partition:
+              - boardId
+            range:
+              - updatedAt
+      - name: weather-report
+        attributes:
+          scopeType:
+            type: string
+          scopeKey:
+            type: string
+          reportId:
+            type: string
+          generatedAt:
+            type: string
+          validUntil:
+            type: string
+          condition:
+            type: string
+          severity:
+            type: integer
+          severityLabel:
+            type: string
+          score:
+            type: integer
+          confidence:
+            type: float
+          deliveryImpact:
+            type: integer
+          qualityImpact:
+            type: integer
+          operationalImpact:
+            type: integer
+          peopleImpact:
+            type: integer
+          emergencyBroadcastActive:
+            type: boolean
+          narrative:
+            type: string
+          reportPayload:
+            type: any
+        indexes:
+          - name: by-scope-generated
+            partition:
+              - scopeType
+              - scopeKey
+            range:
+              - generatedAt
+          - name: by-broadcast-generated
+            partition:
+              - emergencyBroadcastActive
+            range:
+              - generatedAt
+          - name: by-severity-generated
+            partition:
+              - severity
+            range:
+              - generatedAt
+      - name: weather-signal-fact
+        attributes:
+          reportId:
+            type: string
+          scopeType:
+            type: string
+          scopeKey:
+            type: string
+          signalType:
+            type: string
+          metric:
+            type: float
+          confidence:
+            type: float
+          impact:
+            type: float
+          direction:
+            type: string
+          source:
+            type: string
+          narrative:
+            type: string
+          scoreContribution:
+            type: integer
+          generatedAt:
+            type: string
+        indexes:
+          - name: by-report
+            partition:
+              - reportId
+            range:
+              - generatedAt
+          - name: by-scope-signal-generated
+            partition:
+              - scopeType
+              - scopeKey
+              - signalType
+            range:
+              - generatedAt
+      - name: emergency-broadcast-event
+        attributes:
+          reportId:
+            type: string
+          scopeType:
+            type: string
+          scopeKey:
+            type: string
+          alertType:
+            type: string
+          headline:
+            type: string
+          message:
+            type: string
+          source:
+            type: string
+          urgency:
+            type: float
+          impact:
+            type: float
+          recommendedAction:
+            type: string
+          acknowledged:
+            type: boolean
+          acknowledgedAt:
+            type: string
+          generatedAt:
+            type: string
+        indexes:
+          - name: by-report
+            partition:
+              - reportId
+            range:
+              - generatedAt
+          - name: by-scope-alert-generated
+            partition:
+              - scopeType
+              - scopeKey
+              - alertType
+            range:
+              - generatedAt
+          - name: by-acknowledged-generated
+            partition:
+              - acknowledged
+            range:
+              - generatedAt
+
+modules:
+  jira:adminPage:
+    - key: a9-pmo-screensaver-admin-config
+      resource: main
+      resolver:
+        function: resolver
+      title: A9 PMO Screensaver
+      useAsConfig: true
+      layout: native
+
+  jira:projectSettingsPage:
+    - key: a9-pmo-screensaver-project-settings
+      resource: main
+      resolver:
+        function: resolver
+      title: A9 PMO Screensaver
+      layout: native
+
+  jira:issueViewBackgroundScript:
+    - key: a9-pmo-screensaver-issue-idle-background
+      resource: main
+      resolver:
+        function: resolver
+
+  function:
+    - key: resolver
+      handler: index.handler
+
+resources:
+  - key: main
+    path: static/app
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+  content:
+    scripts:
+      - unsafe-eval
+      - 'blob:'
+    styles:
+      - unsafe-inline
